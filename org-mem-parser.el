@@ -30,6 +30,13 @@
   (require 'cl-lib)
   (require 'subr-x))
 
+;; `skip-file' is a control-flow signal, caught only by the `t' handler in
+;; `org-mem-parser--parse-file'.  Give it its own error condition, without
+;; `error' as parent, since Emacs 31 refuses to `signal' a symbol that has
+;; no `error-conditions' ("Invalid error symbol").
+(put 'skip-file 'error-conditions '(skip-file))
+(put 'skip-file 'error-message "Skipping file")
+
 ;; Tell compiler these aren't free variables
 (defvar $plain-re)
 (defvar $bracket-re)
