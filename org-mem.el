@@ -217,7 +217,7 @@ Each feature is a symbol that may be seen in `features'."
   :type '(repeat sexp))
 
 (defcustom org-mem-ignore-regions-regexps
-  '(("^[ \t]*:EXT_LINKS:" . "$")
+  '(("^[ \t]*:REFS:" . "$")
     ("^[ \t]*:ROAM_REFS:" . "$") ; Legacy name
     ("^[ \t]*:BACKLINKS:" . "$")
     ("^[ \t]*:BACKLINKS:[ \t]*$" . "^[ \t]*:END:[ \t]*$")   ; Cf. `org-clock-drawer-end-re'
@@ -1013,7 +1013,7 @@ by only returning non-nil if the file has been scanned by org-mem."
 ;; - allows a nicer namespace.
 ;; - frees Org-node users from needing to enable that mode at all.
 
-;; Despite their names, properties ROAM_ALIASES and EXT_LINKS (formerly
+;; Despite their names, properties ROAM_ALIASES and REFS (formerly
 ;; ROAM_REFS) are not
 ;; only used by Org-roam, but can be seen as an emerging standard concept.
 ;; They need special handling because:
@@ -1025,10 +1025,10 @@ by only returning non-nil if the file has been scanned by org-mem."
 ;;    lets us check for collisions.
 
 (defvar org-mem--id<>roam-refs (make-hash-table :test 'equal)
-  "1:1 table mapping an ID to a list of EXT_LINKS substrings.")
+  "1:1 table mapping an ID to a list of REFS substrings.")
 
 (defvar org-mem--roam-ref<>id (make-hash-table :test 'equal)
-  "1:1 table mapping an EXT_LINKS member to the nearby ID property.")
+  "1:1 table mapping a REFS member to the nearby ID property.")
 
 ;; REVIEW: Efficient since there are usually not many refs in total,
 ;; but not clean since it is possible for a ref (what we call a "link target"
@@ -1039,10 +1039,10 @@ by only returning non-nil if the file has been scanned by org-mem."
 ;; completions, but since refs may not be unique, the implied contract is
 ;; false, so other use cases better think carefully.
 (defvar org-mem--roam-ref<>type (make-hash-table :test 'equal)
-  "1:1 table mapping an EXT_LINKS member to its link type if any.")
+  "1:1 table mapping a REFS member to its link type if any.")
 
 (defun org-mem-roam-reflink-p (link)
-  "Non-nil if target of LINK is known to exist in some EXT_LINKS.
+  "Non-nil if target of LINK is known to exist in some REFS.
 Relies on up-to-date table `org-mem--roam-ref<>id', so do not trust it
 during the hook `org-mem--forget-entry-functions' or similar."
   (and (org-mem-link-p link)
@@ -1054,30 +1054,30 @@ during the hook `org-mem--forget-entry-functions' or similar."
     (split-string-and-unquote aliases)))
 
 (defun org-mem-entry-roam-refs (entry)
-  "Link-targets found in EXT_LINKS in ENTRY, if ENTRY has an ID.
+  "Link-targets found in REFS in ENTRY, if ENTRY has an ID.
 These link-targets are determined by `org-mem--split-roam-refs-field'."
   (gethash (org-mem-entry-id entry) org-mem--id<>roam-refs))
 
 (defun org-mem-all-roam-refs ()
-  "All EXT_LINKS."
+  "All REFS."
   (hash-table-keys org-mem--roam-ref<>id))
 
 (defun org-mem-all-roam-reflinks ()
-  "All links targeting some existing EXT_LINKS."
+  "All links targeting some existing REFS."
   (cl-loop for ref being each hash-key of org-mem--roam-ref<>id
            append (gethash ref org-mem--target<>links)))
 
 ;; REVIEW: Should we maybe stash roam-refs in the entry object itself,
 ;;         so we do not need to depend on ID?
 (defun org-mem-entry-by-roam-ref (ref)
-  "The entry that has an EXT_LINKS property containing REF, and an ID."
+  "The entry that has a REFS property containing REF, and an ID."
   (org-mem-entry-by-id (gethash ref org-mem--roam-ref<>id)))
 
 (defalias 'org-mem-links-to-roam-ref 'org-mem-links-to-target
   "All links to REF.")
 
 (defun org-mem-roam-reflinks-to-entry (entry)
-  "All links that point to a substring of ENTRY\\='s EXT_LINKS."
+  "All links that point to a substring of ENTRY\\='s REFS."
   (cl-loop for ref in (org-mem-entry-roam-refs entry)
            append (org-mem-links-to-roam-ref ref)))
 
@@ -1097,7 +1097,7 @@ These link-targets are determined by `org-mem--split-roam-refs-field'."
           (org-mem-entries-in-files files)))
 
 (defun org-mem--record-roam-aliases-and-refs (entry)
-  "Add ENTRY\\='s ROAM_ALIASES and EXT_LINKS to tables."
+  "Add ENTRY\\='s ROAM_ALIASES and REFS to tables."
   (when-let* ((id (org-mem-entry-id entry)))
     (dolist (alias (org-mem-entry-roam-aliases entry))
       ;; Include aliases in the collision-checks
@@ -1107,7 +1107,7 @@ These link-targets are determined by `org-mem--split-roam-refs-field'."
                 org-mem--title-collisions)))
       (puthash alias id org-mem--title<>id))
     (when-let* ((refs (org-mem--split-roam-refs-field
-                       (or (org-mem-entry-property "EXT_LINKS" entry)
+                       (or (org-mem-entry-property "REFS" entry)
                            ;; Legacy name
                            (org-mem-entry-property "ROAM_REFS" entry)))))
       (puthash id refs org-mem--id<>roam-refs)
@@ -1115,7 +1115,7 @@ These link-targets are determined by `org-mem--split-roam-refs-field'."
         (puthash ref id org-mem--roam-ref<>id)))))
 
 (defun org-mem--forget-roam-aliases-and-refs (entry)
-  "Remove ENTRY\\='s ROAM_ALIASES and EXT_LINKS from dedicated tables."
+  "Remove ENTRY\\='s ROAM_ALIASES and REFS from dedicated tables."
   (dolist (ref (org-mem-entry-roam-refs entry))
     (remhash (gethash ref org-mem--roam-ref<>id) org-mem--id<>roam-refs)
     (remhash ref org-mem--roam-ref<>id))
@@ -1140,7 +1140,7 @@ What is valid?  See \"org-mem-test.el\"."
                 (push (buffer-substring (+ 2 beg) (1- (search-forward "]")))
                       links)
                 (delete-region beg end))
-            (error "Missing close-bracket in EXT_LINKS property %s" roam-refs)))
+            (error "Missing close-bracket in REFS property %s" roam-refs)))
         ;; Return merged list
         (cl-loop
          for link? in (append links (split-string-and-unquote (buffer-string)))
