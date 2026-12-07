@@ -1013,9 +1013,9 @@ by only returning non-nil if the file has been scanned by org-mem."
 ;; - allows a nicer namespace.
 ;; - frees Org-node users from needing to enable that mode at all.
 
-;; Despite their names, properties ROAM_ALIASES and REFS (formerly
-;; ROAM_REFS) are not
-;; only used by Org-roam, but can be seen as an emerging standard concept.
+;; Properties ALIASES and REFS (formerly ROAM_ALIASES and ROAM_REFS)
+;; are not only used by Org-roam, but can be seen as an emerging
+;; standard concept.
 ;; They need special handling because:
 
 ;; 1. These properties' values should be transformed from string to list via
@@ -1049,8 +1049,10 @@ during the hook `org-mem--forget-entry-functions' or similar."
        (gethash (org-mem-link-target link) org-mem--roam-ref<>id)))
 
 (defun org-mem-entry-roam-aliases (entry)
-  "Alternative titles for ENTRY, taken from property ROAM_ALIASES."
-  (when-let* ((aliases (org-mem-entry-property "ROAM_ALIASES" entry)))
+  "Alternative titles for ENTRY, taken from property ALIASES."
+  (when-let* ((aliases (or (org-mem-entry-property "ALIASES" entry)
+                           ;; Legacy name
+                           (org-mem-entry-property "ROAM_ALIASES" entry))))
     (split-string-and-unquote aliases)))
 
 (defun org-mem-entry-roam-refs (entry)
@@ -1097,7 +1099,7 @@ These link-targets are determined by `org-mem--split-roam-refs-field'."
           (org-mem-entries-in-files files)))
 
 (defun org-mem--record-roam-aliases-and-refs (entry)
-  "Add ENTRY\\='s ROAM_ALIASES and REFS to tables."
+  "Add ENTRY\\='s ALIASES and REFS to tables."
   (when-let* ((id (org-mem-entry-id entry)))
     (dolist (alias (org-mem-entry-roam-aliases entry))
       ;; Include aliases in the collision-checks
@@ -1115,7 +1117,7 @@ These link-targets are determined by `org-mem--split-roam-refs-field'."
         (puthash ref id org-mem--roam-ref<>id)))))
 
 (defun org-mem--forget-roam-aliases-and-refs (entry)
-  "Remove ENTRY\\='s ROAM_ALIASES and REFS from dedicated tables."
+  "Remove ENTRY\\='s ALIASES and REFS from dedicated tables."
   (dolist (ref (org-mem-entry-roam-refs entry))
     (remhash (gethash ref org-mem--roam-ref<>id) org-mem--id<>roam-refs)
     (remhash ref org-mem--roam-ref<>id))
