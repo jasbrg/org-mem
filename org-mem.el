@@ -218,7 +218,7 @@ Each feature is a symbol that may be seen in `features'."
 
 (defcustom org-mem-ignore-regions-regexps
   '(("^[ \t]*:REFS:" . "$")
-    ("^[ \t]*:ROAM_REFS:" . "$") ; Legacy name
+    ("^[ \t]*:ROAM_REFS:" . "$")
     ("^[ \t]*:BACKLINKS:" . "$")
     ("^[ \t]*:BACKLINKS:[ \t]*$" . "^[ \t]*:END:[ \t]*$")   ; Cf. `org-clock-drawer-end-re'
     ("^[ \t]*\\(?:CLOSED\\|DEADLINE\\|SCHEDULED\\):" . "$") ; Cf. `org-planning-line-re'
@@ -1013,9 +1013,8 @@ by only returning non-nil if the file has been scanned by org-mem."
 ;; - allows a nicer namespace.
 ;; - frees Org-node users from needing to enable that mode at all.
 
-;; Properties ALIASES and REFS (formerly ROAM_ALIASES and ROAM_REFS)
-;; are not only used by Org-roam, but can be seen as an emerging
-;; standard concept.
+;; Properties ALIASES and REFS are not only used by Org-roam, but can
+;; be seen as an emerging standard concept.
 ;; They need special handling because:
 
 ;; 1. These properties' values should be transformed from string to list via
@@ -1051,7 +1050,6 @@ during the hook `org-mem--forget-entry-functions' or similar."
 (defun org-mem-entry-roam-aliases (entry)
   "Alternative titles for ENTRY, taken from property ALIASES."
   (when-let* ((aliases (or (org-mem-entry-property "ALIASES" entry)
-                           ;; Legacy name
                            (org-mem-entry-property "ROAM_ALIASES" entry))))
     (split-string-and-unquote aliases)))
 
@@ -1110,7 +1108,6 @@ These link-targets are determined by `org-mem--split-roam-refs-field'."
       (puthash alias id org-mem--title<>id))
     (when-let* ((refs (org-mem--split-roam-refs-field
                        (or (org-mem-entry-property "REFS" entry)
-                           ;; Legacy name
                            (org-mem-entry-property "ROAM_REFS" entry)))))
       (puthash id refs org-mem--id<>roam-refs)
       (dolist (ref refs)
